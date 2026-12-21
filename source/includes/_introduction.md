@@ -59,7 +59,7 @@ Do not rely on `Retry-After` or `X-RateLimit-*` response headers; they are not g
 ### Best practices
 
 - Spread bulk jobs (imports, syncs, migrations) over time instead of sending requests in bursts.
-- When checking availability for many users, pace your requests, for example to at most ~50 requests per second sustained.
+- When checking availability for many users, pace your requests, for example to at most ~30 requests per second sustained (the 60-second limit works out to 40 per second).
 - Cache availability results briefly instead of requesting the same data repeatedly.
 
 <aside class="warning">
