@@ -82,3 +82,8 @@ KalendMe's API can reply with the following error codes:
 | 1082       | The specified `organizerEmail` is required and must be a valid email.                                                                                                                                                   | 400              |
 | 1083       | The specified `organizerName` is required and must be a non-empty string.                                                                                                                                               | 400              |
 | 1084       | The specified `title` is required and must be a non-empty string.                                                                                                                                                       | 400              |
+| —          | Too Many Requests. You exceeded a rate limit and the request was not processed. Back off and retry; see [Rate Limits](#rate-limits).                                                                                 | 429              |
+
+<aside class="notice">
+  A <code>429</code> response is returned before the request reaches the API, so its body does not include a KalendMe error code. Check the HTTP status code instead. See <a href="#rate-limits">Rate Limits</a>.
+</aside>
