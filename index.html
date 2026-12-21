@@ -326,6 +326,17 @@
             <a href="#authentication" class="toc-h1 toc-link" data-title="Authentication">Authentication</a>
           </li>
           <li>
+            <a href="#rate-limits" class="toc-h1 toc-link" data-title="Rate Limits">Rate Limits</a>
+              <ul class="toc-list-h2">
+                  <li>
+                    <a href="#handling-429-responses" class="toc-h2 toc-link" data-title="Handling 429 responses">Handling 429 responses</a>
+                  </li>
+                  <li>
+                    <a href="#best-practices" class="toc-h2 toc-link" data-title="Best practices">Best practices</a>
+                  </li>
+              </ul>
+          </li>
+          <li>
             <a href="#users" class="toc-h1 toc-link" data-title="Users">Users</a>
               <ul class="toc-list-h2">
                   <li>
@@ -646,6 +657,50 @@ curl <span class="s2">"https://www.kalendme.com/api/v1/users"</span> <span class
 
 <aside class="notice">
   You must replace <code>abcdef123456</code> with your <a href="https://www.kalendme.com/app/settings/developer" target="_blank">API key</a>.
+</aside>
+<h1 id='rate-limits'>Rate Limits</h1>
+<blockquote>
+<p>A rate-limited request returns HTTP 429 and is not processed:</p>
+</blockquote>
+<div class="highlight"><pre class="highlight shell tab-shell"><code>curl <span class="nt">-i</span> <span class="s2">"https://www.kalendme.com/api/v1/users"</span> <span class="se">\</span>
+  <span class="nt">-H</span> <span class="s2">"Authorization: Bearer abcdef123456"</span>
+
+<span class="c"># HTTP/2 429</span>
+</code></pre></div>
+<p>To keep the API fast and reliable for everyone, KalendMe limits how many requests each client can make. The limits apply to every endpoint under <code>https://www.kalendme.com/api/v1/</code> and are counted per client IP address:</p>
+
+<table><thead>
+<tr>
+<th>Window</th>
+<th>Maximum requests per client IP</th>
+</tr>
+</thead><tbody>
+<tr>
+<td>10 seconds</td>
+<td>800</td>
+</tr>
+<tr>
+<td>60 seconds</td>
+<td>2,400</td>
+</tr>
+</tbody></table>
+
+<p>Both limits use fixed time windows and apply at the same time. A request that goes over either limit receives an HTTP <code>429 Too Many Requests</code> response and is not processed, so it is safe to retry.</p>
+
+<aside class="notice">
+  These limits apply to <code>www.kalendme.com/api/v1</code> only. The <a href="#bulk-operations">Bulk Operations</a> endpoints hosted on <code>api.kalendme.com</code> are not covered by them.
+</aside>
+<h3 id='handling-429-responses'>Handling 429 responses</h3>
+<p>Do not rely on <code>Retry-After</code> or <code>X-RateLimit-*</code> response headers; they are not guaranteed to be present. When you receive a <code>429</code>, back off and retry using exponential backoff with jitter: wait about 1 second before the first retry, then roughly double the wait on each subsequent attempt, adding a small random delay so that parallel clients don&#39;t retry in lockstep.</p>
+<h3 id='best-practices'>Best practices</h3>
+<ul>
+<li>Spread bulk jobs (imports, syncs, migrations) over time instead of sending requests in bursts.</li>
+<li>When checking availability for many users, pace your requests, for example to at most ~30 requests per second sustained (the 60-second limit works out to 40 per second).</li>
+<li>Cache availability results briefly instead of requesting the same data repeatedly.</li>
+</ul>
+
+<aside class="warning">
+  Rate limits may change. If your integration needs a higher volume, please contact support.
 </aside>
 <h1 id='users'>Users</h1><h2 id='user-resource'>User Resource</h2>
 <blockquote>
@@ -5688,7 +5743,16 @@ curl <span class="nt">--request</span> GET <span class="se">\</span>
 <td>The specified <code>title</code> is required and must be a non-empty string.</td>
 <td>400</td>
 </tr>
+<tr>
+<td>—</td>
+<td>Too Many Requests. You exceeded a rate limit and the request was not processed. Back off and retry; see <a href="#rate-limits">Rate Limits</a>.</td>
+<td>429</td>
+</tr>
 </tbody></table>
+
+<aside class="notice">
+  A <code>429</code> response is returned before the request reaches the API, so its body does not include a KalendMe error code. Check the HTTP status code instead. See <a href="#rate-limits">Rate Limits</a>.
+</aside>
 
       </div>
       <div class="dark-box">
